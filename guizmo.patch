@@ -108,3 +108,30 @@ index 0dc6a88..c3f7e19 100644
  
  #define PPP_IP		0x21
  #define PPP_IPV6	0x57
+
+diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
+index f75df78..38ccb71 100644
+--- a/openvpn/guizmovpn.c
++++ b/openvpn/guizmovpn.c
+@@ -101,7 +101,7 @@ void GuizmOVPN_connecting()
+ }
+ 
+ // Request username/password from the user
+-void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, char * prefix)
++void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, const char * prefix)
+ {
+ 	int token, status, check;
+ 	
+diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
+index a8aa8ee..50a945e 100644
+--- a/openvpn/guizmovpn.h
++++ b/openvpn/guizmovpn.h
+@@ -21,7 +21,7 @@
+ #include "options.h"
+ 
+ void guizmovpn_init();
+-void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,char *prefix);
++void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,const char *prefix);
+ void GuizmOVPN_initialisation_sequence_completed();
+ void GuizmOVPN_connecting();
+ void GuizmOVPN_close_tun();
