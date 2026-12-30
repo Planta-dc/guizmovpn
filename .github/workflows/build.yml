@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -d "$THEOS/sdks/$SDK.sdk" ]; then
-            "$THEOS/bin/install-sdk" "$SDK" > /dev/null 2>&1
+            "$THEOS/bin/install-sdk" "$SDK"
           fi
 
       - name: Patch config.h for iOS (disable Linux-only epoll)
