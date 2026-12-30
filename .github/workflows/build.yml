@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -d "$HOME/theos/.git" ]; then
-            git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+            git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos" > /dev/null 2>&1
           fi
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
 
@@ -62,7 +62,7 @@ jobs:
           if [ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
             curl -sSL --retry 3 --retry-delay 5 \
               "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
-              | tar -xJ -C "$THEOS/toolchain"
+              | tar -xJ -C "$THEOS/toolchain" > /dev/null 2>&1
           fi
 
       - name: Install iOS SDK
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -d "$THEOS/sdks/$SDK.sdk" ]; then
-            "$THEOS/bin/install-sdk" "$SDK"
+            "$THEOS/bin/install-sdk" "$SDK" > /dev/null 2>&1
           fi
 
       - name: Patch config.h for iOS (disable Linux-only epoll)
