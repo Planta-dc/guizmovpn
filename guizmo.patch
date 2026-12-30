@@ -11,6 +11,7 @@ index f75df78..38ccb71 100644
  {
  	int token, status, check;
  	
+
 diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
 index a8aa8ee..c5bf904 100644
 --- a/openvpn/guizmovpn.h
@@ -196,13 +197,13 @@ index 75a3976..f4d4ae7 100644
  /*
   * Do we have the capability to report extended socket errors?
   */
--#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(HAVE_IOVEC) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_EXECVE)
+-#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_EXECVE)
 +#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_IOVEC)
  #define EXTENDED_SOCKET_ERROR_CAPABILITY 1
  #else
  #define EXTENDED_SOCKET_ERROR_CAPABILITY 0
 diff --git a/openvpn/tapemu.c b/openvpn/tapemu.c
-index 073c896..7053d8d 100644
+index 073c896..331f8f7 100644
 --- a/openvpn/tapemu.c
 +++ b/openvpn/tapemu.c
 @@ -10,7 +10,6 @@
@@ -213,6 +214,51 @@ index 073c896..7053d8d 100644
  #include <pcap.h>
  #include <stdarg.h>
  #include <errno.h>
+@@ -341,7 +340,7 @@ unsigned char tapemu_get_mac_address(long ip,unsigned char *mac_dest)
+         tmp_mac[5]=(ip>>24)&0xFF;
+         
+         /*msg (M_INFO,"Tapemu : MAC address for %d.%d.%d.%d (Multicast) : %.02X:%.02X:%.02X:%.02X:%.02X:%.02X",
+-             ip&0xFF,(ip>>8)&0xFF,(ip>>16)&0xFF,(ip>>24)&0xFF,
++             (int)(ip&0xFF),(int)((ip>>8)&0xFF),(int)((ip>>16)&0xFF),(int)((ip>>24)&0xFF),
+              tmp_mac[0],tmp_mac[1],tmp_mac[2],tmp_mac[3],tmp_mac[4],tmp_mac[5]);*/
+ 
+         memcpy(mac_dest,tmp_mac,6);
+@@ -353,7 +352,7 @@ unsigned char tapemu_get_mac_address(long ip,unsigned char *mac_dest)
+     if(bIsBroadcastIP(ip))
+     {
+ /*        msg (M_INFO,"Tapemu : MAC address for %d.%d.%d.%d (Broadcast) : FF:FF:FF:FF:FF:FF",
+-             ip&0xFF,(ip>>8)&0xFF,(ip>>16)&0xFF,(ip>>24)&0xFF);*/
++             (int)(ip&0xFF),(int)((ip>>8)&0xFF),(int)((ip>>16)&0xFF),(int)((ip>>24)&0xFF));*/
+         
+         memset(mac_dest,0xFF,6);
+         return 1;
+@@ -385,7 +384,7 @@ void tapemu_set_mac_address(long ip,char *mac_addr)
+ 			{
+ 				memcpy(ARP_infos[i].ether_addr,mac_addr,6);
+ 				msg (M_INFO,"Tapemu : MAC address for %d.%d.%d.%d : %.02X:%.02X:%.02X:%.02X:%.02X:%.02X",
+-					 ip&0xFF,(ip>>8)&0xFF,(ip>>16)&0xFF,(ip>>24)&0xFF,
++					 (int)(ip&0xFF),(int)((ip>>8)&0xFF),(int)((ip>>16)&0xFF),(int)((ip>>24)&0xFF),
+ 					 ARP_infos[i].ether_addr[0],
+ 					 ARP_infos[i].ether_addr[1],
+ 					 ARP_infos[i].ether_addr[2],
+@@ -411,7 +410,7 @@ void tapemu_set_mac_address(long ip,char *mac_addr)
+ 	// Then store the received ARP in first slot
+ 	memcpy(ARP_infos[0].ether_addr,mac_addr,6);
+ 	msg (M_INFO,"Tapemu : MAC address for %d.%d.%d.%d : %.02X:%.02X:%.02X:%.02X:%.02X:%.02X",
+-		 ip&0xFF,(ip>>8)&0xFF,(ip>>16)&0xFF,(ip>>24)&0xFF,
++		 (int)(ip&0xFF),(int)((ip>>8)&0xFF),(int)((ip>>16)&0xFF),(int)((ip>>24)&0xFF),
+ 		 ARP_infos[0].ether_addr[0],
+ 		 ARP_infos[0].ether_addr[1],
+ 		 ARP_infos[0].ether_addr[2],
+@@ -489,7 +488,7 @@ int tapemu_send_arp_request(char *buffer,long ip)
+ 	
+ 	// Target IP address
+ 	memcpy(buffer+38,&ip,4);
+-	msg (M_INFO,"Tapemu : Requesting MAC address for %d.%d.%d.%d",ip&0xFF,(ip>>8)&0xFF,(ip>>16)&0xFF,(ip>>24)&0xFF);
++	msg (M_INFO,"Tapemu : Requesting MAC address for %d.%d.%d.%d",(int)(ip&0xFF),(int)((ip>>8)&0xFF),(int)((ip>>16)&0xFF),(int)((ip>>24)&0xFF));
+ 
+ 	tapemu_set_mac_address(ip,NULL);
+ 	
 diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
 index c07086e..6430fcd 100644
 --- a/openvpn/tapemu.h
@@ -259,6 +305,18 @@ index 0848647..090d4f4 100644
  
  void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway);
  void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway);
+diff --git a/openvpn/tun.c b/openvpn/tun.c
+index 5f7d352..2e74215 100644
+--- a/openvpn/tun.c
++++ b/openvpn/tun.c
+@@ -45,6 +45,7 @@
+ 
+ #ifdef USE_TUNEMU
+ #include "tunemu.h"
++#include "tapemu_dhcp.h"
+ #endif
+ 
+ #ifdef WIN32
 diff --git a/openvpn/tunemu.c b/openvpn/tunemu.c
 index 0dc6a88..c3f7e19 100644
 --- a/openvpn/tunemu.c
