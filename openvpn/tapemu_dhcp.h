@@ -31,6 +31,7 @@ struct tapemu_dhcp_settings_struct
 };
 
 void tapemu_dhcp_send_packet(short length);
+void tapemu_dhcp_init();
 void tapemu_dhcp_init_buffer();
 void tapemu_dhcp_set_ip();
 void tapemu_dhcp_run_script();
