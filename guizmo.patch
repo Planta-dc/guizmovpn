@@ -261,6 +261,19 @@ index 073c896..331f8f7 100644
  
  	tapemu_set_mac_address(ip,NULL);
  	
+@@ -544,10 +543,10 @@ void tapemu_add_route(long dest,long mask,long gateway)
+ 			if(tapemu_routes[i].bValid==0)
+ 			{
+ 				msg (M_INFO,"Tapemu : Route added for %d.%d.%d.%d/%d.%d.%d.%d gateway %d.%d.%d.%d",
+-					 dest&0xFF,(dest>>8)&0xFF,(dest>>16)&0xFF,(dest>>24)&0xFF,
+-					 mask&0xFF,(mask>>8)&0xFF,(mask>>16)&0xFF,(mask>>24)&0xFF,
+-					 gateway&0xFF,(gateway>>8)&0xFF,(gateway>>16)&0xFF,(gateway>>24)&0xFF);
++					 (int)(dest&0xFF),(int)((dest>>8)&0xFF),(int)((dest>>16)&0xFF),(int)((dest>>24)&0xFF),
++					 (int)(mask&0xFF),(int)((mask>>8)&0xFF),(int)((mask>>16)&0xFF),(int)((mask>>24)&0xFF),
++					 (int)(gateway&0xFF),(int)((gateway>>8)&0xFF),(int)((gateway>>16)&0xFF),(int)((gateway>>24)&0xFF));
+ 				tapemu_routes[i].bValid=1;
+                 tapemu_routes[i].bFromDHCP=bFromDHCP;
+ 
 diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
 index c07086e..6430fcd 100644
 --- a/openvpn/tapemu.h
@@ -293,6 +306,269 @@ index 31d50e3..d75ac4f 100644
  }
  
  void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway)
+@@ -351,7 +350,7 @@ void tapemu_dhcp_set_ip()
+                 IFCONFIG_PATH,
+                 "ppp0",
+                 ip,
+                 ip,
+                 mask,
+-                tapemu_dhcp_settings.mtu
++                (int)tapemu_dhcp_settings.mtu
+                 );
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+
 diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
 index 0848647..090d4f4 100644
 --- a/openvpn/tapemu_dhcp.h
