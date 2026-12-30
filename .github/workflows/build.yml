@@ -74,6 +74,17 @@ jobs:
             "$THEOS/bin/install-sdk" "$SDK" > /dev/null 2>&1
           fi
 
+      - name: Restore openvpn/ from upstream (clean source for patching)
+        run: |
+          set -euo pipefail
+          REPO_DIR="$PWD"
+          rm -rf /tmp/upstream_repo
+          git clone --depth 1 https://github.com/SoftEtherVPN/guizmovpn.git /tmp/upstream_repo 2>/dev/null
+          rm -rf "$REPO_DIR/openvpn"
+          cp -r /tmp/upstream_repo/openvpn "$REPO_DIR/openvpn"
+          # Add pcap.h stub to avoid glibc/iOS sysroot conflict
+          curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/openvpn/pcap.h -o "$REPO_DIR/openvpn/pcap.h"
+
       - name: Patch config.h for iOS (disable Linux-only epoll)
         run: |
           set -euo pipefail
@@ -81,23 +92,58 @@ jobs:
           sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
           grep -n 'EPOLL' openvpn/config.h
 
-      - name: Restore tun.c from upstream (fix corrupted file)
+      - name: Download and fix patch
         run: |
           set -euo pipefail
-          curl -sSL https://raw.githubusercontent.com/SoftEtherVPN/guizmovpn/master/openvpn/tun.c -o openvpn/tun.c
-
-      - name: Apply GuizmOVPN patch
-        run: |
-          set -euo pipefail
-          patch -p1 -N -r - < guizmo.patch || true
+          curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/guizmo.patch -o /tmp/guizmo.patch
+          # Fix 1: hunk header for tapemu.c route hunk (10 -> 9)
+          sed -i 's/@@ -544,10 +543,10 ;;/@@ -544,9 +543,9 @@/' /tmp/guizmo.patch
+          # Fix 2: tapemu.h hunk - change context to work with upstream
+          python3 - << 'PYEOF'
+          with open('/tmp/guizmo.patch', 'r') as f:
+              content = f.read()
+          old_hunk = "@@ -28,6 +28,7 @@ void tapemu_init_multicast();
+                  unsigned char tapemu_has_data();
+                  bool tapemu_is_active();
+                  void tapemu_check_resend_ARP(struct context *c);
+                 +void tapemu_set_ip_remote(char *address);
+                  void tapemu_generate_mac_addr();
+                  void tapemu_set_lladdr(char *address);
+                  void tapemu_get_lladdr(char *address);"
+          new_hunk = "@@ -27 3 +27 4 @@ void tapemu_init_multicast();
+                 unsigned char tapemu_has_data();
+                 void tapemu_generate_mac_addr();
+                 +void tapemu_set_ip_remote(char *address);
+                 void tapemu_set_lladdr(char *address);"
+                  if old_hunk in content:
+                      content = content.replace(old_hunk, new_hunk)
+                 # Remove cosmetic hunk 2 (blank line removal before tapemu_dhcp_add_route)
+                  hunk2_start = content.find('@@ -397,7 +397,6 @@')
+                  hunk2_end = content.find('@@ -416,7 +415,6 @@')
+                  if hunk2_start != -1 and hunk2_end != -1:
+                      content = content[:hunk2_start] + content[hunk2_end:]
+                 # Remove cosmetic hunk 3 (blank line removal after system(cmd))
+                  hunk3_start = content.find('@@ -416,7 +415,6 @@')
+                  next_diff = content.find('diff --git a/openvpn/tapemu_dhcp.h', hunk3_start)
+                  if hunk3_start != -1 and next_diff != -1:
+                      content = content[:hunk3_start] + content[next_diff:]
+                  # Add trailing newline
+                  if not content.endswith('\n'):
+                      content += '\n'
+                  with open('/tmp/guizmo.patch', 'w') as f:
+                      f.write(content)
+                  print("Patch fixed")
+                  PYEOF
+          # Apply GuizmOVPN patch
+          patch -p1 -N -r - < /tmp/guizmo.patch || true
 
       - name: Build
         env:
-          ARCHS: ${{ inputs.archs }}
+          ARCH: ${{ inputs.archs }}
         run: |
           set -euo pipefail
           export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
+          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin.$PATH"
           make clean || true
           set -o pipefail
           make 2>&1 | tail -80
