@@ -96,13 +96,13 @@ jobs:
             if [ "$a" = "-arch" ]; then skip=1; continue; fi
             args+=("$a")
           done
-          exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" "${args[@]}"
+          exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" -I/tmp/libpcap-shim "${args[@]}"
           EOF
           chmod +x /tmp/ios-cc
           AR_BIN="$(command -v llvm-ar || command -v ar)"
           RANLIB_BIN="$(command -v llvm-ranlib || command -v ranlib)"
           cd /tmp/libpcap-src
-          CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" CPPFLAGS="-I/tmp/libpcap-shim" ./configure \
+          CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" ./configure \
             --host=aarch64-apple-darwin \
             --with-pcap=bpf \
             --disable-shared \
