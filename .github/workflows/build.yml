@@ -45,7 +45,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             build-essential fakeroot rsync curl perl zip git xz-utils \
-            libssl-dev liblzo2-dev libpcap-dev
+            libssl-dev liblzo2-dev libpcap-dev > /dev/null 2>&1
 
       - name: Install Theos
         run: |
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -d "$THEOS/sdks/$SDK.sdk" ]; then
-            "$THEOS/bin/install-sdk" "$SDK"
+            "$THEOS/bin/install-sdk" "$SDK" > /dev/null 2>&1
           fi
 
       - name: Patch config.h for iOS (disable Linux-only epoll)
@@ -79,7 +79,6 @@ jobs:
           set -euo pipefail
           sed -i 's/^#define HAVE_EPOLL_CREATE 1$/\/* #undef HAVE_EPOLL_CREATE *\// ' openvpn/config.h
           sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
-          grep -n 'EPOLL' openvpn/config.h
 
       - name: Fix patch trailing newline
         run: |
@@ -90,12 +89,12 @@ jobs:
       - name: Apply GuizmOVPN patch (part 1)
         run: |
           set -euo pipefail
-          patch -p1 -N -r - < guizmo1.patch || true
+          patch -p1 -N -r - < guizmo1.patch
 
       - name: Apply GuizmOVPN patch (part 2)
         run: |
           set -euo pipefail
-          patch -p1 -N -r - < guizmo2.patch || true
+          patch -p1 -N -r - < guizmo2.patch
 
       - name: Build
         env:
