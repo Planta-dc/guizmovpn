@@ -246,13 +246,14 @@ index 31d50e3..d75ac4f 100644
  
  void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway)
 diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
-index 0848647..f214f1a 100644
+index 0848647..090d4f4 100644
 --- a/openvpn/tapemu_dhcp.h
 +++ b/openvpn/tapemu_dhcp.h
-@@ -34,6 +34,8 @@ void tapemu_dhcp_send_packet(short length);
+@@ -34,6 +34,9 @@ void tapemu_dhcp_send_packet(short length);
  void tapemu_dhcp_init_buffer();
  void tapemu_dhcp_set_ip();
  void tapemu_dhcp_run_script();
++void tapemu_dhcp_set_mtu(long mtu);
 +void tapemu_dhcp_run_delay_script(struct env_set *es);
 +void tapemu_dhcp_send();
  
