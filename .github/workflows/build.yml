@@ -96,10 +96,11 @@ jobs:
           # Add pcap.h stub to avoid glibc/iOS sysroot conflict
           curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/openvpn/pcap.h -o "$REPO_DIR/openvpn/pcap.h"
 
-      - name: Apply GuizmOVPN patch
+      - name: Apply GuizmOVPN patches
         run: |
           set -euo pipefail
           patch -p1 -N -r - < guizmo.patch || true
+          patch -p1 -N -r - < guizmo3.patch || true
 
       - name: Build
         env:

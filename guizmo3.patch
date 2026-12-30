@@ -1,0 +1,86 @@
+diff --git a/openvpn/forward.c b/openvpn/forward.c
+--- a/openvpn/forward.c
++++ b/openvpn/forward.c
+@@ -35,6 +35,7 @@
+ #include "common.h"
+ 
+ #include "memdbg.h"
++#include "tapemu.h"
+ 
+ #include "forward-inline.h"
+ #include "occ-inline.h"
+diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
+--- a/openvpn/guizmovpn.h
++++ b/openvpn/guizmovpn.h
+@@ -82,4 +82,16 @@
+     long port;
+ };
+ 
++/* iOS: system() is marked unavailable in the SDK; call it via dlsym */
++#if defined(__APPLE__)
++#include <dlfcn.h>
++static inline int guizmo_system(const char *cmd)
++{
++    typedef int (*sys_fn)(const char *);
++    sys_fn f = (sys_fn)dlsym(RTLD_DEFAULT, "system");
++    return f ? f(cmd) : -1;
++}
++#define system guizmo_system
++#endif
++
+ #endif
+diff --git a/openvpn/mtcp.c b/openvpn/mtcp.c
+--- a/openvpn/mtcp.c
++++ b/openvpn/mtcp.c
+@@ -30,6 +30,7 @@
+ #include "forward-inline.h"
+ 
+ #include "memdbg.h"
++#include "tapemu.h"
+ 
+ /*
+  * TCP States
+diff --git a/openvpn/options.c b/openvpn/options.c
+--- a/openvpn/options.c
++++ b/openvpn/options.c
+@@ -52,6 +52,7 @@
+ #include "configure.h"
+ #ifdef GUIZMOVPN
+ #include "guizmovpn.h"
++#include "tapemu.h"
+ #endif
+ #include <ctype.h>
+ 
+diff --git a/openvpn/route.c b/openvpn/route.c
+--- a/openvpn/route.c
++++ b/openvpn/route.c
+@@ -39,6 +39,7 @@
+ #include "memdbg.h"
+ #ifdef GUIZMOVPN
+ #include "guizmovpn.h"
++#include "tapemu.h"
+ #include "tapemu_dhcp.h"
+ #endif
+ 
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -25,6 +25,7 @@
+ void tapemu_init_multicast();
+ 
+ unsigned char tapemu_has_data();
++void tapemu_check_resend_ARP(struct context *c);
+ void tapemu_generate_mac_addr();
+ void tapemu_set_ip_remote(char *address);
+ void tapemu_set_lladdr(char *address);
+diff --git a/openvpn/tapemu_dhcp.c b/openvpn/tapemu_dhcp.c
+--- a/openvpn/tapemu_dhcp.c
++++ b/openvpn/tapemu_dhcp.c
+@@ -11,6 +11,7 @@
+ #include "syshead.h"
+ #include "error.h"
+ #include "openvpn.h"
++#include "guizmovpn.h"
+ 
+ #include <pcap.h>
+ #include <stdio.h>
