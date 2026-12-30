@@ -88,8 +88,15 @@ jobs:
           mkdir -p /tmp/libpcap-shim/net
           curl -sSL --retry 3 https://raw.githubusercontent.com/phracker/MacOSX-SDKs/master/MacOSX10.15.sdk/usr/include/net/bpf.h -o /tmp/libpcap-shim/net/bpf.h
           cat > /tmp/ios-cc <<'EOF'
-          #!/bin/sh
-          exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" "$@"
+          #!/bin/bash
+          args=()
+          skip=0
+          for a in "$@"; do
+            if [ "$skip" = 1 ]; then skip=0; continue; fi
+            if [ "$a" = "-arch" ]; then skip=1; continue; fi
+            args+=("$a")
+          done
+          exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" "${args[@]}"
           EOF
           chmod +x /tmp/ios-cc
           AR_BIN="$(command -v llvm-ar || command -v ar)"
