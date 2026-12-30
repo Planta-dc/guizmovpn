@@ -102,6 +102,7 @@ jobs:
           patch -p1 -N -r - < guizmo.patch || true
           patch -p1 -N -r - < guizmo3.patch || true
           patch -p1 -N -r - < guizmo4.patch || true
+          patch -p1 -N -r - < guizmo5.patch || true
 
       - name: Build
         env:

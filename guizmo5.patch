@@ -1,0 +1,9 @@
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -24,6 +24,7 @@ void tapemu_init_multicast();
+ 
++struct context;
+ unsigned char tapemu_has_data();
+ bool tapemu_is_active();
+ void tapemu_check_resend_ARP(struct context *c);
