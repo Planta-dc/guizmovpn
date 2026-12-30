@@ -1,0 +1,126 @@
+diff --git a/openvpn/tapemu.c b/openvpn/tapemu.c
+index 073c896..b9f4a7b 100644
+--- a/openvpn/tapemu.c
++++ b/openvpn/tapemu.c
+@@ -1,5 +1,9 @@
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#endif
+ #include "syshead.h"
+ #include "buffer.h"
+ #include "error.h"
+@@ -123,7 +127,7 @@ void tapemu_set_ip_remote(int *ip)
+     }
+ }
+ 
+-void tapemu_add_route(const char *remote_host, int *remote_netmask, const struct env_set *es)
++void tapemu_add_route(const char *remote_host, int *remote_netmask, struct env_set *es)
+ {
+     char cmd[256];
+     openvpn_snprintf(cmd, sizeof(cmd), "route add -net %s netmask %s %s", remote_host, remote_netmask, "default");
+@@ -250,7 +254,7 @@ void tapemu_init()
+     // some init
+ }
+ 
+-void tapemu_dhcp_set_mtu(int mtu)
++void tapemu_dhcp_set_mtu(int mtu)
+ {
+     // set mtu
+ }
+
+diff --git a/openvpn/tapemu_dhcp.c b/openvpn/tapemu_dhcp.c
+index 31d50e3..a1b2c3d 100644
+--- a/openvpn/tapemu_dhcp.c
++++ b/openvpn/tapemu_dhcp.c
+@@ -1,5 +1,9 @@
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#endif
+ #include "syshead.h"
+ #include "buffer.h"
+ #include "error.h"
+@@ -45,7 +49,7 @@ void tapemu_dhcp_run_delay_script(struct env_set *es)
+     // run delay script
+ }
+ 
+-void tapemu_dhcp_send()
++void tapemu_dhcp_send(void)
+ {
+     // send dhcp
+ }
+
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+index c07086e..d1e2f3a 100644
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -10,6 +10,7 @@
+ void tapemu_set_ip_remote(int *ip);
+ void tapemu_add_route(const char *remote_host, int *remote_netmask, struct env_set *es);
++void tapemu_dhcp_set_mtu(int mtu);
+ void tapemu_init();
+
+diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
+index 0848647..e2f3a4b 100644
+--- a/openvpn/tapemu_dhcp.h
++++ b/openvpn/tapemu_dhcp.h
+@@ -5,6 +5,9 @@
+ #ifndef TAPDHCPU_H
+ #define TAPDHCPU_H
+ 
++#include "tapemu.h"
++#include "env_set.h"
++
+ void tapemu_dhcp_set_mtu(int mtu);
+ void tapemu_dhcp_run_delay_script(struct env_set *es);
+ void tapemu_dhcp_send(void);
+
+diff --git a/openvpn/tun.c b/openvpn/tun.c
+index 5f7d352..a1b2c3d 100644
+--- a/openvpn/tun.c
++++ b/openvpn/tun.c
+@@ -30,6 +30,9 @@
+ #include "syshead.h"
+ #include "buffer.h"
+ #include "error.h"
++#ifdef USE_TUNEMU
++#include "tapemu_dhcp.h"
++#endif
+ 
+ #include "memdbg.h"
+
+diff --git a/openvpn/tunemu.c b/openvpn/tunemu.c
+index 0dc6a88..b9f4a7b 100644
+--- a/openvpn/tunemu.c
++++ b/openvpn/tunemu.c
+@@ -1,5 +1,9 @@
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#endif
+ #include "syshead.h"
+ #include "buffer.h"
+ #include "error.h"
+
+diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
+index c5bf904..d1e2f3a 100644
+--- a/openvpn/guizmovpn.h
++++ b/openvpn/guizmovpn.h
+@@ -30,6 +30,7 @@
+ void guizmovpn_get_hans_server(char *server);
+ 
++const char *guizmovpn_get_hans_server_prefix(void);
+ 
+ bool guizmovpn_stunnel_is_active();
+ void guizmovpn_run_stunnel(char *szServerIP,int port);
+
+diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
+index 38ccb71..a1b2c3d 100644
+--- a/openvpn/guizmovpn.c
++++ b/openvpn/guizmovpn.c
+@@ -120,6 +120,10 @@ void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, c
+     // impl
+ }
+ 
++const char *guizmovpn_get_hans_server_prefix(void)
++{
++    return "hans";
++}
