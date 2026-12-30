@@ -89,4 +89,5 @@ jobs:
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
           make clean || true
-          make
+          set -o pipefail
+          make 2>&1 | tail -80
