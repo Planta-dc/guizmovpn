@@ -5,6 +5,7 @@
 #ifndef TAPEMU_H
 #define TAPEMU_H
 #include "interval.h"
+struct context;
 
 #define TUNEMU_TAP	1
 
