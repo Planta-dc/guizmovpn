@@ -9,7 +9,7 @@ include $(THEOS)/makefiles/common.mk
 TOOL_NAME = guizmovpn
 
 guizmovpn_FILES = $(filter-out openvpn/win32.c openvpn/lzo.c openvpn/cryptoapi.c openvpn/ieproxy.c, $(wildcard openvpn/*.c))
-guizmovpn_CFLAGS = -Iopenvpn -DHAVE_CONFIG_H -Wno-unused-variable -Wno-unused-label
+guizmovpn_CFLAGS = -Iopenvpn -DHAVE_CONFIG_H -Wno-unused-variable -Wno-unused-label -Wno-unused-function
 guizmovpn_LDFLAGS = -lpcap
 guizmovpn_INSTALL_PATH = /usr/bin
 
