@@ -22,6 +22,9 @@
 #include <string.h>
 #include <tapemu_dhcp.h>
 #include <tapemu.h>
+#ifdef __APPLE__
+#include "guizmovpn.h"
+#endif
 
 #define MAX_TAPEMU_DHCP_SIZE 1500
 static char *tapemu_dhcp_data_buffer = NULL;
@@ -394,6 +397,7 @@ void tapemu_dhcp_run_delay_script(struct env_set *es)
 
     run_guizmovpn_updown_dorun(es);
 }
+
 void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
 {
     tapemu_add_route2(l_dest,l_mask,l_gateway,true);
@@ -412,6 +416,7 @@ void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
     msg (M_INFO,"Running %s",cmd);
 
     system(cmd);
+    
 }
 
 void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway)
