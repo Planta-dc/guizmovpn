@@ -42,10 +42,10 @@ jobs:
       - name: Install build dependencies
         run: |
           set -euo pipefail
-          sudo apt-get update -qq > /dev/null 2>&1
+          sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             build-essential fakeroot rsync curl perl zip git xz-utils \
-            libssl-dev liblzo2-dev libpcap-dev > /dev/null 2>&1
+            libssl-dev liblzo2-dev libpcap-dev
 
       - name: Install Theos
         run: |
@@ -81,6 +81,11 @@ jobs:
           sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
           grep -n 'EPOLL' openvpn/config.h
 
+      - name: Apply GuizmOVPN patch
+        run: |
+          set -euo pipefail
+          patch -p1 < guizmo.patch
+
       - name: Build
         env:
           ARCHS: ${{ inputs.archs }}
@@ -90,6 +95,4 @@ jobs:
           export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
           make clean || true
           set -o pipefail
-          make 2>&1 | tee /tmp/build.log | tail -40
-          echo "===== ERRORS (first 60) ====="
-          grep -n "error:" /tmp/build.log | head -60 || true
+          make 2>&1 | tail -80
