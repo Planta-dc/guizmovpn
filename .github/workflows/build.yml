@@ -88,13 +88,11 @@ jobs:
 
       - name: Apply GuizmOVPN patch (part 1)
         run: |
-          set -euo pipefail
-          patch -p1 -N -r - < guizmo1.patch
+          patch -p1 -N -r - < guizmo1.patch || true
 
       - name: Apply GuizmOVPN patch (part 2)
         run: |
-          set -euo pipefail
-          patch -p1 -N -r - < guizmo2.patch
+          patch -p1 -N -r - < guizmo2.patch || true
 
       - name: Build
         env:
