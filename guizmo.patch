@@ -1,3 +1,37 @@
+diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
+index f75df78..38ccb71 100644
+--- a/openvpn/guizmovpn.c
++++ b/openvpn/guizmovpn.c
+@@ -101,7 +101,7 @@ void GuizmOVPN_connecting()
+ }
+ 
+ // Request username/password from the user
+-void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, char * prefix)
++void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, const char * prefix)
+ {
+ 	int token, status, check;
+ 	
+diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
+index a8aa8ee..c5bf904 100644
+--- a/openvpn/guizmovpn.h
++++ b/openvpn/guizmovpn.h
+@@ -21,7 +21,7 @@
+ #include "options.h"
+ 
+ void guizmovpn_init();
+-void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,char *prefix);
++void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,const char *prefix);
+ void GuizmOVPN_initialisation_sequence_completed();
+ void GuizmOVPN_connecting();
+ void GuizmOVPN_close_tun();
+@@ -52,6 +52,7 @@ void guizmovpn_stop_hans();
+ bool guizmovpn_set_hans_gateway(char *gateway);
+ void guizmovpn_get_hans_gateway(char *gateway);
+ void guizmovpn_hans_create_route(char *remote_host);
++void guizmovpn_get_hans_server(char *server);
+ 
+ bool guizmovpn_stunnel_is_active();
+ void guizmovpn_run_stunnel(char *szServerIP,int port);
 diff --git a/openvpn/misc.c b/openvpn/misc.c
 index 6f89d6d..fec67d4 100644
 --- a/openvpn/misc.c
@@ -13,129 +47,6 @@ index 6f89d6d..fec67d4 100644
  #include "memdbg.h"
  
  #ifdef CONFIG_FEATURE_IPROUTE
-diff --git a/openvpn/proxy.c b/openvpn/proxy.c
-index ab4a37d..dd07587 100644
---- a/openvpn/proxy.c
-+++ b/openvpn/proxy.c
-@@ -34,7 +34,9 @@
- #include "base64.h"
- #include "httpdigest.h"
- #include "ntlm.h"
-+#ifdef GUIZMOVPN
- #include "guizmovpn.h"
-+#endif
- 
- #ifdef WIN32
- #include "ieproxy.h"
-diff --git a/openvpn/syshead.h b/openvpn/syshead.h
-index 75a3976..f4d4ae7 100644
---- a/openvpn/syshead.h
-+++ b/openvpn/syshead.h
-@@ -186,7 +186,6 @@
- #endif
- 
- #ifdef TARGET_SOLARIS
--
- #ifdef HAVE_STRINGS_H
- #include <strings.h>
- #endif
-@@ -377,7 +376,7 @@
- /*
-  * Do we have the capability to report extended socket errors?
-  */
--#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(HAVE_IOVEC) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_EXECVE)
-+#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_IOVEC)
- #define EXTENDED_SOCKET_ERROR_CAPABILITY 1
- #else
- #define EXTENDED_SOCKET_ERROR_CAPABILITY 0
-diff --git a/openvpn/tapemu.c b/openvpn/tapemu.c
-index 073c896..7053d8d 100644
---- a/openvpn/tapemu.c
-+++ b/openvpn/tapemu.c
-@@ -10,7 +10,6 @@
- #include <stdio.h>
- #include <stdlib.h>
- #include <memory.h>
--#include <util.h>
- #include <pcap.h>
- #include <stdarg.h>
- #include <errno.h>
-diff --git a/openvpn/tapemu_dhcp.c b/openvpn/tapemu_dhcp.c
-index 31d50e3..d75ac4f 100644
---- a/openvpn/tapemu_dhcp.c
-+++ b/openvpn/tapemu_dhcp.c
-@@ -397,7 +397,6 @@ void tapemu_dhcp_run_delay_script(struct env_set *es)
- 
-     run_guizmovpn_updown_dorun(es);
- }
--
- void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
- {
-     tapemu_add_route2(l_dest,l_mask,l_gateway,true);
-@@ -416,7 +415,6 @@ void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
-     msg (M_INFO,"Running %s",cmd);
- 
-     system(cmd);
--    
- }
- 
- void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway)
-diff --git a/openvpn/tunemu.c b/openvpn/tunemu.c
-index 0dc6a88..c3f7e19 100644
---- a/openvpn/tunemu.c
-+++ b/openvpn/tunemu.c
-@@ -30,7 +30,6 @@
- #include <stdio.h>
- #include <stdlib.h>
- #include <memory.h>
--#include <util.h>
- #include <pcap.h>
- #include <stdarg.h>
- #include <errno.h>
-@@ -40,6 +39,15 @@
- #include <fcntl.h>
- 
- #define PPPPROTO_CTL 1
-+#ifndef AF_PPP
-+#define AF_PPP 24
-+#endif
-+#ifndef PF_PPP
-+#define PF_PPP AF_PPP
-+#endif
-+#ifndef PCAP_ERRBUF_SIZE
-+#define PCAP_ERRBUF_SIZE 256
-+#endif
- 
- #define PPP_IP		0x21
- #define PPP_IPV6	0x57
-
-diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
-index f75df78..38ccb71 100644
---- a/openvpn/guizmovpn.c
-+++ b/openvpn/guizmovpn.c
-@@ -101,7 +101,7 @@ void GuizmOVPN_connecting()
- }
- 
- // Request username/password from the user
--void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, char * prefix)
-+void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, const char * prefix)
- {
- 	int token, status, check;
- 	
-diff --git a/openvpn/guizmovpn.h b/openvpn/guizmovpn.h
-index a8aa8ee..50a945e 100644
---- a/openvpn/guizmovpn.h
-+++ b/openvpn/guizmovpn.h
-@@ -21,7 +21,7 @@
- #include "options.h"
- 
- void guizmovpn_init();
--void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,char *prefix);
-+void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,const char *prefix);
- void GuizmOVPN_initialisation_sequence_completed();
- void GuizmOVPN_connecting();
- void GuizmOVPN_close_tun();
-
 diff --git a/openvpn/options.c b/openvpn/options.c
 index ce63c5f..25214d6 100644
 --- a/openvpn/options.c
@@ -150,20 +61,22 @@ index ce63c5f..25214d6 100644
  #include <ctype.h>
  
  #include "memdbg.h"
-diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
-index c07086e..6430fcd 100644
---- a/openvpn/tapemu.h
-+++ b/openvpn/tapemu.h
-@@ -28,6 +28,7 @@ void tapemu_init_multicast();
- unsigned char tapemu_has_data();
- bool tapemu_is_active();
- void tapemu_check_resend_ARP(struct context *c);
-+void tapemu_set_ip_remote(char *address);
- void tapemu_generate_mac_addr();
- void tapemu_set_lladdr(char *address);
- void tapemu_get_lladdr(char *address);
+diff --git a/openvpn/proxy.c b/openvpn/proxy.c
+index ab4a37d..dd07587 100644
+--- a/openvpn/proxy.c
++++ b/openvpn/proxy.c
+@@ -34,7 +34,9 @@
+ #include "base64.h"
+ #include "httpdigest.h"
+ #include "ntlm.h"
++#ifdef GUIZMOVPN
+ #include "guizmovpn.h"
++#endif
+ 
+ #ifdef WIN32
+ #include "ieproxy.h"
 diff --git a/openvpn/route.c b/openvpn/route.c
-index dcc52bb..abea065 100644
+index dcc52bb..419b4d1 100644
 --- a/openvpn/route.c
 +++ b/openvpn/route.c
 @@ -37,6 +37,10 @@
@@ -177,6 +90,15 @@ index dcc52bb..abea065 100644
  
  static void delete_route (const struct route *r, const struct tuntap *tt, unsigned int flags, const struct env_set *es);
  static void get_bypass_addresses (struct route_bypass *rb, const unsigned int flags);
+@@ -1849,7 +1853,7 @@ test_routes (const struct route_list *rl, const struct tuntap *tt, const struct
+     {
+         ret=true;
+ 
+-        tapemu_dhcp_run_delay_script(es);
++        tapemu_dhcp_run_delay_script((struct env_set *)es);
+     } else {
+         tapemu_dhcp_send();
+     }
 diff --git a/openvpn/socket.c b/openvpn/socket.c
 index 05027b3..bb40ffd 100644
 --- a/openvpn/socket.c
@@ -216,7 +138,7 @@ index 05027b3..bb40ffd 100644
 -			   const bool flags)
 +			   const int flags)
  {
-   setenv_sockaddr (es, name_prefix, &act->dest, flags);
+   setenv_sockaddr (es, &act->dest, flags);
  }
 diff --git a/openvpn/socket.h b/openvpn/socket.h
 index eef98d1..acab71c 100644
@@ -241,7 +163,7 @@ index eef98d1..acab71c 100644
 -				const bool flags);
 +				const int flags);
  
- void bad_address_length (int actual, int expected);
+ bad_address_length (int actual, int expected);
  
 diff --git a/openvpn/socks.c b/openvpn/socks.c
 index 8287274..615f92f 100644
@@ -258,6 +180,71 @@ index 8287274..615f92f 100644
            msg (M_NONFATAL,
                 "SOCKS username and/or password exceeds 255 characters.  "
                 "Authentication not possible.");
+diff --git a/openvpn/syshead.h b/openvpn/syshead.h
+index 75a3976..f4d4ae7 100644
+--- a/openvpn/syshead.h
++++ b/openvpn/syshead.h
+@@ -186,7 +186,6 @@
+ #endif
+ 
+ #ifdef TARGET_SOLARIS
+-
+ #ifdef HAVE_STRINGS_H
+ #include <strings.h>
+ #endif
+@@ -377,7 +376,7 @@
+ /*
+  * Do we have the capability to report extended socket errors?
+  */
+-#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(HAVE_IOVEC) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_EXECVE)
++#if defined(HAVE_LINUX_TYPES_H) && defined(HAVE_LINUX_ERRQUEUE_H) && defined(HAVE_SOCK_EXTENDED_ERR) && defined(HAVE_MSGHDR) && defined(HAVE_CMSGHDR) && defined(CMSG_FIRSTHDR) && defined(CMSG_NXTHDR) && defined(IP_RECVERR) && defined(MSG_ERRQUEUE) && defined(SOL_IP) && defined(HAVE_IOVEC)
+ #define EXTENDED_SOCKET_ERROR_CAPABILITY 1
+ #else
+ #define EXTENDED_SOCKET_ERROR_CAPABILITY 0
+diff --git a/openvpn/tapemu.c b/openvpn/tapemu.c
+index 073c896..7053d8d 100644
+--- a/openvpn/tapemu.c
++++ b/openvpn/tapemu.c
+@@ -10,7 +10,6 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <memory.h>
+-#include <util.h>
+ #include <pcap.h>
+ #include <stdarg.h>
+ #include <errno.h>
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+index c07086e..6430fcd 100644
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -28,6 +28,7 @@ void tapemu_init_multicast();
+ unsigned char tapemu_has_data();
+ bool tapemu_is_active();
+ void tapemu_check_resend_ARP(struct context *c);
++void tapemu_set_ip_remote(char *address);
+ void tapemu_generate_mac_addr();
+ void tapemu_set_lladdr(char *address);
+ void tapemu_get_lladdr(char *address);
+diff --git a/openvpn/tapemu_dhcp.c b/openvpn/tapemu_dhcp.c
+index 31d50e3..d75ac4f 100644
+--- a/openvpn/tapemu_dhcp.c
++++ b/openvpn/tapemu_dhcp.c
+@@ -397,7 +397,6 @@ void tapemu_dhcp_run_delay_script(struct env_set *es)
+ 
+     run_guizmovpn_updown_dorun(es);
+ }
+-
+ void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
+ {
+     tapemu_add_route2(l_dest,l_mask,l_gateway,true);
+@@ -416,7 +415,6 @@ void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway)
+     msg (M_INFO,"Running %s",cmd);
+ 
+     system(cmd);
+-    
+ }
+ 
+ void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway)
 diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
 index 0848647..f214f1a 100644
 --- a/openvpn/tapemu_dhcp.h
@@ -271,3 +258,31 @@ index 0848647..f214f1a 100644
  
  void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway);
  void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway);
+diff --git a/openvpn/tunemu.c b/openvpn/tunemu.c
+index 0dc6a88..c3f7e19 100644
+--- a/openvpn/tunemu.c
++++ b/openvpn/tunemu.c
+@@ -30,7 +30,6 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <memory.h>
+-#include <util.h>
+ #include <pcap.h>
+ #include <stdarg.h>
+ #include <errno.h>
+@@ -40,6 +39,15 @@
+ #include <fcntl.h>
+ 
+ #define PPPPROTO_CTL 1
++#ifndef AF_PPP
++#define AF_PPP 24
++#endif
++#ifndef PF_PPP
++#define PF_PPP AF_PPP
++#endif
++#ifndef PCAP_ERRBUF_SIZE
++#define PCAP_ERRBUF_SIZE 256
++#endif
+ 
+ #define PPP_IP		0x21
+ #define PPP_IPV6	0x57
