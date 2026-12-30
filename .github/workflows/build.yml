@@ -84,6 +84,9 @@ jobs:
           curl -sSL --retry 3 https://www.tcpdump.org/release/libpcap-1.10.5.tar.gz -o /tmp/libpcap.tar.gz
           rm -rf /tmp/libpcap-src && mkdir -p /tmp/libpcap-src
           tar -xzf /tmp/libpcap.tar.gz -C /tmp/libpcap-src --strip-components=1
+          # iOS SDK has no net/bpf.h; use the macOS SDK public header as a shim
+          mkdir -p /tmp/libpcap-shim/net
+          curl -sSL --retry 3 https://raw.githubusercontent.com/phracker/MacOSX-SDKs/master/MacOSX10.15.sdk/usr/include/net/bpf.h -o /tmp/libpcap-shim/net/bpf.h
           cat > /tmp/ios-cc <<'EOF'
           #!/bin/sh
           exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" "$@"
@@ -92,12 +95,12 @@ jobs:
           AR_BIN="$(command -v llvm-ar || command -v ar)"
           RANLIB_BIN="$(command -v llvm-ranlib || command -v ranlib)"
           cd /tmp/libpcap-src
-          CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" ./configure \
+          CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" CPPFLAGS="-I/tmp/libpcap-shim" ./configure \
             --host=aarch64-apple-darwin \
-            --disable-shared --enable-static \
+            --with-pcap=bpf \
+            --disable-shared \
             --without-libnl --disable-dbus --disable-bluetooth --disable-usb \
-            --disable-netmap --disable-rdma --disable-dag --disable-septel \
-            --disable-snf --without-turbocap --disable-remote
+            --disable-netmap --disable-rdma --without-turbocap --disable-remote
           make -j"$(nproc)" libpcap.a
           cp libpcap.a "$GITHUB_WORKSPACE/libpcap.a"
           ls -la "$GITHUB_WORKSPACE/libpcap.a"
