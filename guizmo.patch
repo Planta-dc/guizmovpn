@@ -162,3 +162,112 @@ index c07086e..6430fcd 100644
  void tapemu_generate_mac_addr();
  void tapemu_set_lladdr(char *address);
  void tapemu_get_lladdr(char *address);
+diff --git a/openvpn/route.c b/openvpn/route.c
+index dcc52bb..abea065 100644
+--- a/openvpn/route.c
++++ b/openvpn/route.c
+@@ -37,6 +37,10 @@
+ #include "win32.h"
+ 
+ #include "memdbg.h"
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#include "tapemu_dhcp.h"
++#endif
+ 
+ static void delete_route (const struct route *r, const struct tuntap *tt, unsigned int flags, const struct env_set *es);
+ static void get_bypass_addresses (struct route_bypass *rb, const unsigned int flags);
+diff --git a/openvpn/socket.c b/openvpn/socket.c
+index 05027b3..bb40ffd 100644
+--- a/openvpn/socket.c
++++ b/openvpn/socket.c
+@@ -34,6 +34,9 @@
+ #include "misc.h"
+ 
+ #include "memdbg.h"
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#endif
+ 
+ // Small fix for SDK 4.3 (Guizmo)
+ #ifndef SOL_IP
+@@ -2069,7 +2072,7 @@ print_in_addr_t (in_addr_t addr, unsigned int flags, struct gc_arena *gc)
+ 
+ /* set environmental variables for ip/port in *addr */
+ void
+-setenv_sockaddr (struct env_set *es, const char *name_prefix, const struct openvpn_sockaddr *addr, const bool flags)
++setenv_sockaddr (struct env_set *es, const char *name_prefix, const struct openvpn_sockaddr *addr, const int flags)
+ {
+   char name_buf[256];
+ 
+@@ -2088,7 +2091,7 @@ setenv_sockaddr (struct env_set *es, const char *name_prefix, const struct openv
+ }
+ 
+ void
+-setenv_in_addr_t (struct env_set *es, const char *name_prefix, in_addr_t addr, const bool flags)
++setenv_in_addr_t (struct env_set *es, const char *name_prefix, in_addr_t addr, const int flags)
+ {
+   if (addr || !(flags & SA_SET_IF_NONZERO))
+     {
+@@ -2103,7 +2106,7 @@ void
+ setenv_link_socket_actual (struct env_set *es,
+ 			   const char *name_prefix,
+ 			   const struct link_socket_actual *act,
+-			   const bool flags)
++			   const int flags)
+ {
+   setenv_sockaddr (es, name_prefix, &act->dest, flags);
+ }
+diff --git a/openvpn/socket.h b/openvpn/socket.h
+index eef98d1..acab71c 100644
+--- a/openvpn/socket.h
++++ b/openvpn/socket.h
+@@ -357,17 +357,17 @@ const char *print_in_addr_t (in_addr_t addr, unsigned int flags, struct gc_arena
+ void setenv_sockaddr (struct env_set *es,
+ 		      const char *name_prefix,
+ 		      const struct openvpn_sockaddr *addr,
+-		      const bool flags);
++		      const int flags);
+ 
+ void setenv_in_addr_t (struct env_set *es,
+ 		       const char *name_prefix,
+ 		       in_addr_t addr,
+-		       const bool flags);
++		       const int flags);
+ 
+ void setenv_link_socket_actual (struct env_set *es,
+ 				const char *name_prefix,
+ 				const struct link_socket_actual *act,
+-				const bool flags);
++				const int flags);
+ 
+ void bad_address_length (int actual, int expected);
+ 
+diff --git a/openvpn/socks.c b/openvpn/socks.c
+index 8287274..615f92f 100644
+--- a/openvpn/socks.c
++++ b/openvpn/socks.c
+@@ -114,8 +114,8 @@ socks_username_password_auth (struct socks_proxy_info *p,
+   creds.defined = 0;
+   get_user_pass (&creds, p->authfile, UP_TYPE_SOCKS, GET_USER_PASS_MANAGEMENT);
+ 
+-  if( !creds.username || (strlen(creds.username) > 255)
+-      || !creds.password || (strlen(creds.password) > 255) ) {
++  if( (strlen(creds.username) > 255)
++      || (strlen(creds.password) > 255) ) {
+           msg (M_NONFATAL,
+                "SOCKS username and/or password exceeds 255 characters.  "
+                "Authentication not possible.");
+diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
+index 0848647..f214f1a 100644
+--- a/openvpn/tapemu_dhcp.h
++++ b/openvpn/tapemu_dhcp.h
+@@ -34,6 +34,8 @@ void tapemu_dhcp_send_packet(short length);
+ void tapemu_dhcp_init_buffer();
+ void tapemu_dhcp_set_ip();
+ void tapemu_dhcp_run_script();
++void tapemu_dhcp_run_delay_script(struct env_set *es);
++void tapemu_dhcp_send();
+ 
+ void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway);
+ void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway);
