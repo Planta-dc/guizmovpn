@@ -84,9 +84,10 @@ jobs:
           curl -sSL --retry 3 https://www.tcpdump.org/release/libpcap-1.10.5.tar.gz -o /tmp/libpcap.tar.gz
           rm -rf /tmp/libpcap-src && mkdir -p /tmp/libpcap-src
           tar -xzf /tmp/libpcap.tar.gz -C /tmp/libpcap-src --strip-components=1
-          # iOS SDK has no net/bpf.h; use the macOS SDK public header as a shim
+          # iOS SDK lacks net/bpf.h and net/if_media.h; use macOS SDK public headers as a shim
           mkdir -p /tmp/libpcap-shim/net
           curl -sSL --retry 3 https://raw.githubusercontent.com/phracker/MacOSX-SDKs/master/MacOSX10.15.sdk/usr/include/net/bpf.h -o /tmp/libpcap-shim/net/bpf.h
+          curl -sSL --retry 3 https://raw.githubusercontent.com/phracker/MacOSX-SDKs/master/MacOSX10.15.sdk/usr/include/net/if_media.h -o /tmp/libpcap-shim/net/if_media.h
           cat > /tmp/ios-cc <<'EOF'
           #!/bin/bash
           args=()
