@@ -74,6 +74,13 @@ jobs:
             "$THEOS/bin/install-sdk" "$SDK"
           fi
 
+      - name: Patch config.h for iOS (disable Linux-only epoll)
+        run: |
+          set -euo pipefail
+          sed -i 's/^#define HAVE_EPOLL_CREATE 1$/\/* #undef HAVE_EPOLL_CREATE *\// ' openvpn/config.h
+          sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
+          grep -n 'EPOLL' openvpn/config.h
+
       - name: Build
         env:
           ARCHS: ${{ inputs.archs }}
