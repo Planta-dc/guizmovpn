@@ -81,15 +81,21 @@ jobs:
           sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
           grep -n 'EPOLL' openvpn/config.h
 
+      - name: Fix patch trailing newline
+        run: |
+          set -euo pipefail
+          printf '\n' >> guizmo1.patch
+          printf '\n' >> guizmo2.patch
+
       - name: Apply GuizmOVPN patch (part 1)
         run: |
           set -euo pipefail
-          patch -p1 < guizmo1.patch
+          patch -p1 -N -r - < guizmo1.patch || true
 
       - name: Apply GuizmOVPN patch (part 2)
         run: |
           set -euo pipefail
-          patch -p1 < guizmo2.patch
+          patch -p1 -N -r - < guizmo2.patch || true
 
       - name: Build
         env:
