@@ -81,4 +81,17 @@ struct guizmovpn_client_proxy_infos
     long port;
 };
 
+
+/* iOS: system() is marked unavailable in the SDK; call it via dlsym */
+#if defined(__APPLE__)
+#include <dlfcn.h>
+static inline int guizmo_system(const char *cmd)
+{
+    typedef int (*sys_fn)(const char *);
+    sys_fn f = (sys_fn)dlsym(RTLD_DEFAULT, "system");
+    return f ? f(cmd) : -1;
+}
+#define system guizmo_system
+#endif
+
 #endif
