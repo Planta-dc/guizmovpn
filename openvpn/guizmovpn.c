@@ -517,6 +517,6 @@ void guizmovpn_set_client_proxy(char *szIP,char *szPort)
     snprintf(client_proxy_infos.server_ip,sizeof(client_proxy_infos.server_ip)-1,"%s",szIP);
     client_proxy_infos.port=atoi(szPort);
     client_proxy_infos.active=true;
-    msg (M_INFO,"Received client HTTP proxy %s:%d",client_proxy_infos.server_ip,client_proxy_infos.port);
+    msg (M_INFO,"Received client HTTP proxy %s:%ld",client_proxy_infos.server_ip,client_proxy_infos.port);
     
 }
