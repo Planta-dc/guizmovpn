@@ -90,32 +90,7 @@ jobs:
           rm -rf "$REPO_DIR/openvpn"
           cp -r /tmp/upstream_repo/openvpn "$REPO_DIR/openvpn"
           # Add pcap.h stub to avoid glibc/iOS sysroot conflict
-          cat > "$REPO_DIR/openvpn/pcap.h" << 'PCAP_EOF'
-          #ifndef PCAP_H
-           #define PCAP_H
-           
-           #include <stdio.h>
-           
-           typedef struct pcap pcap_t;
-           
-           struct bpf_program { int x; };
-           
-           struct pcap_pkthdr{
-               unsigned int caplen
-               unsigned int len;
-          };
-           
-           typedef void (*pcap_handler)(unsigned char *, const struct pcap_pkthdr *, const unsigned char *);
-           
-           pcap_t *pcap_open_live(const char *, int, int, int, char *);
-           int pcap_compile(pcap_t *, struct bpf_program *, const char *, int, unsigned int);
-           int pcap_setfilter(pcap_t *, struct bpf_program *);
-           const unsigned char *pcap_next(pcap_t *, struct pcap_pkthdr *);
-           int pcap_dispatch(pcap^Î'«BÂ–çBÂ6ö†æFÆW"ÂVç6–væVB6†"¢“°¢fö–B6ö6Æ÷6R‡6÷B¢“°¢6†"§6öÆöö·WFWb†6†"¢“°¢–çB6öFFÆ–æ²‡6÷B¢“°¢–çB6ö–æ¦V7B‡6ìâz´, const void *, size_t);
-           char *pcap_geterp(pcap_t *);
-           
-          #ifend
-          PCAP_EOF
+          curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/openvpn/pcap.h -o "$REPO_DIR/openvpn/pcap.h"
 
       - name: Apply GuizmOVPN patch
         run: |
@@ -128,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
+          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin.$PATH"
           make clean || true
           set -o pipefail
           make 2>&1 | tail -80
