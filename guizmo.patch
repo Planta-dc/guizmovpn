@@ -138,7 +138,7 @@ index 05027b3..bb40ffd 100644
 -			   const bool flags)
 +			   const int flags)
  {
-   setenv_sockaddr (es, &act->dest, flags);
+   setenv_sockaddr (es, name_prefix, &act->dest, flags);
  }
 diff --git a/openvpn/socket.h b/openvpn/socket.h
 index eef98d1..acab71c 100644
@@ -163,7 +163,7 @@ index eef98d1..acab71c 100644
 -				const bool flags);
 +				const int flags);
  
- bad_address_length (int actual, int expected);
+ void bad_address_length (int actual, int expected);
  
 diff --git a/openvpn/socks.c b/openvpn/socks.c
 index 8287274..615f92f 100644
