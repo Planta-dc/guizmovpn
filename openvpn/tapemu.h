@@ -26,6 +26,7 @@ void tapemu_set_lladdr(char *lladdr);
 void tapemu_init_multicast();
 
 unsigned char tapemu_has_data();
+bool tapemu_is_active();
 void tapemu_check_resend_ARP(struct context *c);
 void tapemu_generate_mac_addr();
 void tapemu_set_lladdr(char *address);
