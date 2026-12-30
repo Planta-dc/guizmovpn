@@ -42,10 +42,10 @@ jobs:
       - name: Install build dependencies
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
+          sudo apt-get update -qq > /dev/null 2>&1
           sudo apt-get install -y -qq --no-install-recommends \
             build-essential fakeroot rsync curl perl zip git xz-utils \
-            libssl-dev liblzo2-dev libpcap-dev
+            libssl-dev liblzo2-dev libpcap-dev > /dev/null 2>&1
 
       - name: Install Theos
         run: |
