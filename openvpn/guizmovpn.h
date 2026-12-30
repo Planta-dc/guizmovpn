@@ -21,7 +21,7 @@
 #include "options.h"
 
 void guizmovpn_init();
-void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,char *prefix);
+void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity,const char *prefix);
 void GuizmOVPN_initialisation_sequence_completed();
 void GuizmOVPN_connecting();
 void GuizmOVPN_close_tun();
@@ -52,6 +52,7 @@ void guizmovpn_stop_hans();
 bool guizmovpn_set_hans_gateway(char *gateway);
 void guizmovpn_get_hans_gateway(char *gateway);
 void guizmovpn_hans_create_route(char *remote_host);
+void guizmovpn_get_hans_server(char *server);
 
 bool guizmovpn_stunnel_is_active();
 void guizmovpn_run_stunnel(char *szServerIP,int port);
