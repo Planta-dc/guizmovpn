@@ -333,6 +333,7 @@ case "$host" in
 		arm*)
 			dnl iPhone?
 			AC_DEFINE(USE_TUNEMU, 1, [Enable tunemu])
+			AC_DEFINE(GUIZMOVPN, 1, [Enable GuizmOVPN])
 			TUNEMU="yes"
 			;;
 	esac
