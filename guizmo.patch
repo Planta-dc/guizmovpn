@@ -135,3 +135,30 @@ index a8aa8ee..50a945e 100644
  void GuizmOVPN_initialisation_sequence_completed();
  void GuizmOVPN_connecting();
  void GuizmOVPN_close_tun();
+
+diff --git a/openvpn/options.c b/openvpn/options.c
+index ce63c5f..25214d6 100644
+--- a/openvpn/options.c
++++ b/openvpn/options.c
+@@ -50,6 +50,9 @@
+ #include "manage.h"
+ #include "forward.h"
+ #include "configure.h"
++#ifdef GUIZMOVPN
++#include "guizmovpn.h"
++#endif
+ #include <ctype.h>
+ 
+ #include "memdbg.h"
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+index c07086e..6430fcd 100644
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -28,6 +28,7 @@ void tapemu_init_multicast();
+ unsigned char tapemu_has_data();
+ bool tapemu_is_active();
+ void tapemu_check_resend_ARP(struct context *c);
++void tapemu_set_ip_remote(char *address);
+ void tapemu_generate_mac_addr();
+ void tapemu_set_lladdr(char *address);
+ void tapemu_get_lladdr(char *address);
