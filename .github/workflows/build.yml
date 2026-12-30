@@ -101,10 +101,10 @@ jobs:
       - name: Apply GuizmOVPN patches
         run: |
           set -euo pipefail
-          patch -p1 -N -r - < guizmo.patch || true
-          patch -p1 -N -r - < guizmo3.patch || true
-          patch -p1 -N -r - < guizmo4.patch || true
-          patch -p1 -N -r - < guizmo5.patch || true
+          for p in guizmo.patch guizmo3.patch guizmo4.patch guizmo5.patch guizmo6.patch; do
+            echo "Applying $p"
+            patch -p1 -N -r - < "$p" || true
+          done
 
       - name: Build
         env:
@@ -115,4 +115,18 @@ jobs:
           export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin:$PATH"
           make clean || true
           set -o pipefail
-          make 2>&1 | tail -80
+          make 2>&1 | tail -100
+
+      - name: Package .deb if built
+        run: |
+          set -euo pipefail
+          make package 2>&1 | tail -60 || true
+          ls -la packages/ || true
+          find . -name '*.deb' -maxdepth 3 -print
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guizmovpn-deb
+          path: packages/*.deb
+          if-no-files-found: warn

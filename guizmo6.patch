@@ -1,0 +1,37 @@
+diff --git a/openvpn/tapemu.c b/openvpn/tapemu.c
+--- a/openvpn/tapemu.c
++++ b/openvpn/tapemu.c
+@@ -264,14 +264,14 @@
+ 		tapemu_info.mask_local=mask;
+         
+ 		msg (M_INFO,"Tapemu : Received local IP : %d.%d.%d.%d/%d.%d.%d.%d",
+-             address&0xFF,
+-             (address>>8)&0xFF,
+-             (address>>16)&0xFF,
+-             (address>>24)&0xFF,
++             (int)(address&0xFF),
++             (int)((address>>8)&0xFF),
++             (int)((address>>16)&0xFF),
++             (int)((address>>24)&0xFF),
+              (int)(mask&0xFF),
+-             (mask>>8&0xFF),
+-             (mask>>16&0xFF),
+-             (mask>>24&0xFF));
++             (int)(mask>>8&0xFF),
++             (int)(mask>>16&0xFF),
++             (int)(mask>>24&0xFF));
+ 	}
+ }
+ 
+diff --git a/openvpn/tapemu_dhcp.h b/openvpn/tapemu_dhcp.h
+--- a/openvpn/tapemu_dhcp.h
++++ b/openvpn/tapemu_dhcp.h
+@@ -30,6 +30,8 @@
+     long mtu;
+ };
+ 
++void tapemu_dhcp_init();
++int tapemu_dhcp_receive(char *buffer,int length);
+ void tapemu_dhcp_send_packet(short length);
+ void tapemu_dhcp_init_buffer();
+ void tapemu_dhcp_set_ip();
