@@ -339,7 +339,7 @@ struct auto_proxy_info *guizmovpn_get_proxy_settings (char **err, struct gc_aren
         pi->http.server=string_alloc(szHTTPProxyIP,gc);
         pi->http.port = HTTPProxyPort;
         
-        printf("Proxy detected : %s:%d\n",szHTTPProxyIP,HTTPProxyPort);
+        printf("Proxy detected : %s:%ld\n",szHTTPProxyIP,HTTPProxyPort);
         return pi;
     } else {
     	return NULL;
@@ -410,14 +410,6 @@ void guizmovpn_stop_hans()
     system("killall -9 hans >/dev/null 2>&1");
 }
 
-
-void guizmovpn_get_hans_server(char *server)
-{
-    if(hans_infos.isActive && strlen(hans_infos.server_ip) > 0)
-    {
-        strncpy(server,hans_infos.server_ip,sizeof(hans_infos.server_ip));
-    }
-}
 
 void guizmovpn_get_hans_server(char *server)
 {
