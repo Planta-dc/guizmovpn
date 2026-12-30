@@ -101,7 +101,7 @@ jobs:
       - name: Apply GuizmOVPN patches
         run: |
           set -euo pipefail
-          for p in guizmo.patch guizmo3.patch guizmo4.patch guizmo5.patch guizmo6.patch; do
+          for p in guizmo.patch $(ls guizmo[0-9]*.patch 2>/dev/null | sort -V); do
             echo "Applying $p"
             patch -p1 -N -r - < "$p" || true
           done
