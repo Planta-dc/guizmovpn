@@ -1,149 +1,136 @@
-name: Build GuizmOVPN (iOS 12+)
-
-on:
-  workflow_dispatch:
-    inputs:
-      sdk:
-        description: SDK to build against
-        required: true
-        default: iPhoneOS13.7
-        type: choice
-        options:
-          - iPhoneOS12.4
-          - iPhoneOS13.7
-      archs:
-        description: Architectures
-        required: true
-        default: arm64
-        type: choice
-        options:
-          - arm64
-          - arm64e
-          - armv7-arm64
-
-permissions:
-  contents: read
-
-concurrency:
-  group: build-guizmovpn-${{ github.ref }}
-  cancel-in-progress: true
-
-jobs:
-  build:
-    name: build on iOS 12+
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      DEPLOYMENT_TARGET: "12.0"
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@v4
-
-      - name: Install build dependencies
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends \
-            build-essential fakeroot rsync curl perl zip git xz-utils \
-            libssl-dev liblzo2-dev libpcap-dev
-
-      - name: Install Theos
-        run: |
-          set -euo pipefail
-          if [ ! -d "$HOME/theos/.git" ]; then
-            git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos" > /dev/null 2>&1
-          fi
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-
-      - name: Download iOS toolchain
-        run: |
-          set -euo pipefail
-          mkdir -p "$THEOS/toolchain"
-          if [ ! -x "$THEOS/toolchain/linux/iphone/bin/clang" ]; then
-            curl -sSL --retry 3 --retry-delay 5 \
-              "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
-              | tar -xJ -C "$THEOS/toolchain" > /dev/null 2>&1
-          fi
-
-      - name: Install iOS SDK
-        env:
-          SDK: ${{ inputs.sdk }}
-        run: |
-          set -euo pipefail
-          if [ ! -d "$THEOS/sdks/$SDK.sdk" ]; then
-            "$THEOS/bin/install-sdk" "$SDK" > /dev/null 2>&1
-          fi
-
-      - name: Restore openvpn/ from upstream (clean source for patching)
-        run: |
-          set -euo pipefail
-          REPO_DIR="$PWD"
-          rm -rf /tmp/upstream_repo
-          git clone --depth 1 https://github.com/SoftEtherVPN/guizmovpn.git /tmp/upstream_repo 2>/dev/null
-          rm -rf "$REPO_DIR/openvpn"
-          cp -r /tmp/upstream_repo/openvpn "$REPO_DIR/openvpn"
-          # Add pcap.h stub to avoid glibc/iOS sysroot conflict
-          curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/openvpn/pcap.h -o "$REPO_DIR/openvpn/pcap.h"
-
-      - name: Patch config.h for iOS (disable Linux-only epoll)
-        run: |
-          set -euo pipefail
-          sed -i 's/^#define HAVE_EPOLL_CREATE 1$/\/* #undef HAVE_EPOLL_CREATE *\// ' openvpn/config.h
-          sed -i 's/^#define HAVE_SYS_EPOLL_H 1$/\/* #undef HAVE_SYS_EPOLL_H *\// ' openvpn/config.h
-          grep -n 'EPOLL' openvpn/config.h
-
-      - name: Download and fix patch
-        run: |
-          set -euo pipefail
-          curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/guizmo.patch -o /tmp/guizmo.patch
-          # Fix 1: hunk header for tapemu.c route hunk (10 -> 9)
-          sed -i 's/@@ -544,10 +543,10 ;;/@@ -544,9 +543,9 @@/' /tmp/guizmo.patch
-          # Fix 2: tapemu.h hunk - change context to work with upstream
-          python3 - << 'PYEOF'
-          with open('/tmp/guizmo.patch', 'r') as f:
-              content = f.read()
-          old_hunk = "@@ -28,6 +28,7 @@ void tapemu_init_multicast();
-                  unsigned char tapemu_has_data();
-                  bool tapemu_is_active();
-                  void tapemu_check_resend_ARP(struct context *c);
-                 +void tapemu_set_ip_remote(char *address);
-                  void tapemu_generate_mac_addr();
-                  void tapemu_set_lladdr(char *address);
-                  void tapemu_get_lladdr(char *address);"
-          new_hunk = "@@ -27 3 +27 4 @@ void tapemu_init_multicast();
-                 unsigned char tapemu_has_data();
-                 void tapemu_generate_mac_addr();
-                 +void tapemu_set_ip_remote(char *address);
-                 void tapemu_set_lladdr(char *address);"
-                  if old_hunk in content:
-                      content = content.replace(old_hunk, new_hunk)
-                 # Remove cosmetic hunk 2 (blank line removal before tapemu_dhcp_add_route)
-                  hunk2_start = content.find('@@ -397,7 +397,6 @@')
-                  hunk2_end = content.find('@@ -416,7 +415,6 @@')
-                  if hunk2_start != -1 and hunk2_end != -1:
-                      content = content[:hunk2_start] + content[hunk2_end:]
-                 # Remove cosmetic hunk 3 (blank line removal after system(cmd))
-                  hunk3_start = content.find('@@ -416,7 +415,6 @@')
-                  next_diff = content.find('diff --git a/openvpn/tapemu_dhcp.h', hunk3_start)
-                  if hunk3_start != -1 and next_diff != -1:
-                      content = content[:hunk3_start] + content[next_diff:]
-                  # Add trailing newline
-                  if not content.endswith('\n'):
-                      content += '\n'
-                  with open('/tmp/guizmo.patch', 'w') as f:
-                      f.write(content)
-                  print("Patch fixed")
-                  PYEOF
-          # Apply GuizmOVPN patch
-          patch -p1 -N -r - < /tmp/guizmo.patch || true
-
-      - name: Build
-        env:
-          ARCH: ${{ inputs.archs }}
-        run: |
-          set -euo pipefail
-          export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$THEOS/toolchain/linux/iphone/bin.$PATH"
-          make clean || true
-          set -o pipefail
-          make 2>&1 | tail -80
+bmFtZTogQnVpbGQgR3Vpem1PVlBOIChpT1MgMTIrKQoKb246CiAgd29ya2Zs
+b3dfZGlzcGF0Y2g6CiAgICBpbnB1dHM6CiAgICAgIHNkazoKICAgICAgICBk
+ZXNjcmlwdGlvbjogU0RLIHRvIGJ1aWxkIGFnYWluc3QKICAgICAgICByZXF1
+aXJlZDogdHJ1ZQogICAgICAgIGRlZmF1bHQ6IGlQaG9uZU9TMTMuNwogICAg
+ICAgIHR5cGU6IGNob2ljZQogICAgICAgIG9wdGlvbnM6CiAgICAgICAgICAt
+IGlQaG9uZU9TMTIuNAogICAgICAgICAgLSBpUGhvbmVPUzEzLjcKICAgICAg
+YXJjaHM6CiAgICAgICAgZGVzY3JpcHRpb246IEFyY2hpdGVjdHVyZXMKICAg
+ICAgICByZXF1aXJlZDogdHJ1ZQogICAgICAgIGRlZmF1bHQ6IGFybTY0CiAg
+ICAgICAgdHlwZTogY2hvaWNlCiAgICAgICAgb3B0aW9uczoKICAgICAgICAg
+IC0gYXJtNjQKICAgICAgICAgIC0gYXJtNjRlCiAgICAgICAgICAtIGFybXY3
+LWFybTY0CgpwZXJtaXNzaW9uczoKICBjb250ZW50czogcmVhZAoKY29uY3Vy
+cmVuY3k6CiAgZ3JvdXA6IGJ1aWxkLWd1aXptb3Zwbi0ke3sgZ2l0aHViLnJl
+ZiB9fQogIGNhbmNlbC1pbi1wcm9ncmVzczogdHJ1ZQoKam9iczoKICBidWls
+ZDoKICAgIG5hbWU6IGJ1aWxkIG9uIGlPUyAxMisKICAgIHJ1bnMtb246IHVi
+dW50dS1sYXRlc3QKICAgIHRpbWVvdXQtbWludXRlczogNDUKICAgIGVudjoK
+ICAgICAgREVQTE9ZTUVOVF9UQVJHRVQ6ICIxMi4wIgogICAgc3RlcHM6CiAg
+ICAgIC0gbmFtZTogQ2hlY2sgb3V0IHRoZSByZXBvc2l0b3J5CiAgICAgICAg
+dXNlczogYWN0aW9ucy9jaGVja291dEB2NAoKICAgICAgLSBuYW1lOiBJbnN0
+YWxsIGJ1aWxkIGRlcGVuZGVuY2llcwogICAgICAgIHJ1bjogfAogICAgICAg
+ICAgc2V0IC1ldW8gcGlwZWZhaWwKICAgICAgICAgIHN1ZG8gYXB0LWdldCB1
+cGRhdGUgLXFxCiAgICAgICAgICBzdWRvIGFwdC1nZXQgaW5zdGFsbCAteSAt
+cXEgLS1uby1pbnN0YWxsLXJlY29tbWVuZHMgXAogICAgICAgICAgICBidWls
+ZC1lc3NlbnRpYWwgZmFrZXJvb3QgcnN5bmMgY3VybCBwZXJsIHppcCBnaXQg
+eHotdXRpbHMgXAogICAgICAgICAgICBsaWJzc2wtZGV2IGxpYmx6bzItZGV2
+IGxpYnBjYXAtZGV2CgogICAgICAtIG5hbWU6IEluc3RhbGwgVGhlb3MKICAg
+ICAgICBydW46IHwKICAgICAgICAgIHNldCAtZXVvIHBpcGVmYWlsCiAgICAg
+ICAgICBpZiBbICEgLWQgIiRIT01FL3RoZW9zLy5naXQiIF07IHRoZW4KICAg
+ICAgICAgICAgZ2l0IGNsb25lIC0tcmVjdXJzaXZlIC0tZGVwdGggMSBodHRw
+czovL2dpdGh1Yi5jb20vdGhlb3MvdGhlb3MuZ2l0ICIkSE9NRS90aGVvcyIg
+PiAvZGV2L251bGwgMj4mMQogICAgICAgICAgZmkKICAgICAgICAgIGVjaG8g
+IlRIRU9TPSRIT01FL3RoZW9zIiA+PiAkR0lUSFVCX0VOVgoKICAgICAgLSBu
+YW1lOiBEb3dubG9hZCBpT1MgdG9vbGNoYWluCiAgICAgICAgcnVuOiB8CiAg
+ICAgICAgICBzZXQgLWV1byBwaXBlZmFpbAogICAgICAgICAgbWtkaXIgLXAg
+IiRUSEVPUy90b29sY2hhaW4iCiAgICAgICAgICBpZiBbICEgLXggIiRUSEVP
+Uy90b29sY2hhaW4vbGludXgvaXBob25lL2Jpbi9jbGFuZyIgXTsgdGhlbgog
+ICAgICAgICAgICBjdXJsIC1zU0wgLS1yZXRyeSAzIC0tcmV0cnktZGVsYXkg
+NSBcCiAgICAgICAgICAgICAgImh0dHBzOi8vZ2l0aHViLmNvbS9MMWdodG1h
+bm4vbGx2bS1wcm9qZWN0L3JlbGVhc2VzL2xhdGVzdC9kb3dubG9hZC9pT1NU
+b29sY2hhaW4tJCh1bmFtZSAtbSkudGFyLnh6IiBcCiAgICAgICAgICAgICAg
+fCB0YXIgLXhKIC1DICIkVEhFT1MvdG9vbGNoYWluIiA+IC9kZXYvbnVsbCAy
+PiYxCiAgICAgICAgICBmaQoKICAgICAgLSBuYW1lOiBJbnN0YWxsIGlPUyBT
+REsKICAgICAgICBlbnY6CiAgICAgICAgICBTREs6ICR7eyBpbnB1dHMuc2Rr
+IH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBzZXQgLWV1byBwaXBlZmFp
+bAogICAgICAgICAgaWYgWyAhIC1kICIkVEhFT1Mvc2Rrcy8kU0RLLnNkayIg
+XTsgdGhlbgogICAgICAgICAgICAiJFRIRU9TL2Jpbi9pbnN0YWxsLXNkayIg
+IiRTREsiID4gL2Rldi9udWxsIDI+JjEKICAgICAgICAgIGZpCgogICAgICAt
+IG5hbWU6IFJlc3RvcmUgb3BlbnZwbi8gZnJvbSB1cHN0cmVhbSAoY2xlYW4g
+c291cmNlIGZvciBwYXRjaGluZykKICAgICAgICBydW46IHwKICAgICAgICAg
+IHNldCAtZXVvIHBpcGVmYWlsCiAgICAgICAgICBSRVBPX0RJUj0iJFBXRCIK
+ICAgICAgICAgICMgU2F2ZSBjb25maWguaCBiZWZvcmUgcmVzdG9yaW5nCiAg
+ICAgICAgICBjcCAiJFJFUE9fRElSL29wZW52cG4vY29uZmlnLmgiIC90bXAv
+Y29uZmlnLmhoYXZlZCAyPi9kZXYvbnVsbCB8fCB0cnVlCiAgICAgICAgICBy
+bSAtcmYgL3RtcC91cHN0cmVhbV9yZXBvCiAgICAgICAgICBnaXQgY2xvbmUg
+LS1kZXB0aCAxIGh0dHBzOi8vZ2l0aHViLmNvbS9Tb2Z0RXRoZXJWUE4vZ3Vp
+em1vdnBuLmdpdCAvdG1wL3Vwc3RyZWFtX3JlcG8gMj4vZGV2L251bGwKICAg
+ICAgICAgIHJtIC1yZiAiJFJFUE9fRElSL29wZW52cG4iCiAgICAgICAgICBj
+cCAtciAvdG1wL3Vwc3RyZWFtX3JlcG8vb3BlbnZwbiAiJFJFUE9fRElSL29w
+ZW52cG4iCiAgICAgICAgICAjIFJlc3RvcmUgY29uZmlnLmgKICAgICAgICAg
+IGNwIC90bXAvY29uZmlnLmhoYXZlZCAiJFJFUE9fRElSL29wZW52cG4vY29u
+ZmlnLmgiIDI+L2Rldi9udWxsIHx8IHRydWUKICAgICAgICAgICMgQWRkIHBj
+YXAuaCBzdHViIHRvIGF2b2lkIGdsaWJjL2lPUyBzeXNyb290IGNvbmZsaWN0
+CiAgICAgICAgICBjdXJsIC1zU0wgaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNv
+bnRlbnQuY29tL1BsYW50YS1kYy9ndWl6bW92cG4vbWFzdGVyL29wZW52cG4v
+cGNhcC5oIC1vICIkUkVQT19ESVIvb3BlbnZwbi9wY2FwLmgiCgogICAgICAt
+IG5hbWU6IFBhdGNoIGNvbmZpZy5oIGZvciBpT1MgKGRpc2FibGUgTGludXgt
+b25seSBlcG9sbCkKICAgICAgICBydW46IHwKICAgICAgICAgIHNldCAtZXVv
+IHBpcGVmYWlsCiAgICAgICAgICBzZWQgLWkgJ3MvXiNkZWZpbmUgSEFWRV9F
+UE9MTF9DUkVBVEUgMSQvXC8qICN1bmRlZiBIQVZFX0VQT0xMX0NSRUFURSAq
+XC8vICcgb3BlbnZwbi9jb25maWcuaAogICAgICAgICAgc2VkIC1pICdzL14j
+ZGVmaW5lIEhBVkVfU1lTX0VQT0xMX0ggMSQvXC8qICN1bmRlZiBIQVZFX1NZ
+U19FUE9MTF9IICpcLy8gJyBvcGVudnBuL2NvbmZpZy5oCiAgICAgICAgICBn
+cmVwIC1uICdFUE9MTCcgb3BlbnZwbi9jb25maWcuaAoKICAgICAgLSBuYW1l
+OiBEb3dubG9hZCBhbmQgZml4IHBhdGNoCiAgICAgICAgcnVuOiB8CiAgICAg
+ICAgICBzZXQgLWV1byBwaXBlZmFpbAogICAgICAgICAgY3VybCAtc1NMIGh0
+dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9QbGFudGEtZGMvZ3Vp
+em1vdnBuL21hc3Rlci9ndWl6bW8ucGF0Y2ggLW8gL3RtcC9ndWl6bW8ucGF0
+Y2gKICAgICAgICAgICMgRml4IDE6IGh1bmsgaGVhZGVyIGZvciB0YXBlbXUu
+YyByb3V0ZSBo
+dW5rICgxMCAtPiA5KQogICAgICAgICAgc2VkIC1pICdzL0BAIC01NDQsMTAg
+KzU0MywxMCA7Oy9AQCAtNTQ0LDkgKzU0Myw5IEBALycgL3RtcC9ndWl6bW8u
+cGF0Y2gKICAgICAgICAgICMgRml4IDI6IHRhcGVtdS5oIGh1bmsgLSBjaGFu
+Z2UgY29udGV4dCB0byB3b3JrIHdpdGggdXBzdHJlYW0KICAgICAgICAgIHB5
+dGhvbjMgLSA8PCAnUFlFT0YnCiAgICAgICAgICB3aXRoIG9wZW4oJy90bXAv
+Z3Vpem1vLnBhdGNoJywgJ3InKSBhcyBmOgogICAgICAgICAgICAgIGNvbnRl
+bnQgPSBmLnJlYWQoKQogICAgICAgICAgb2xkX2h1bmsgPSAiQEAgLTI4LDYg
+KzI4LDcgQEAgdm9pZCB0YXBlbXVfaW5pdF9tdWx0aWNhc3QoKTsKICAgICAg
+ICAgICAgICAgICAgdW5zaWduZWQgY2hhciB0YXBlbXVfaGFzX2RhdGEoKTsK
+ICAgICAgICAgICAgICAgICAgYm9vbCB0YXBlbXVfaXNfYWN0aXZlKCk7CiAg
+ICAgICAgICAgICAgICAgIHZvaWQgdGFwZW11X2NoZWNrX3Jlc2VuZF9BUlAo
+c3RydWN0IGNvbnRleHQgKmMpOwogICAgICAgICAgICAgICAgICt2b2lkIHRh
+cGVtdV9zZXRfaXBfcmVtb3RlKGNoYXIgKmFkZHJlc3MpOwogICAgICAgICAg
+ICAgICAgICB2b2lkIHRhcGVtdV9nZW5lcmF0ZV9tYWNfYWRkcigpOwogICAg
+ICAgICAgICAgICAgICB2b2lkIHRhcGVtdV9zZXRfbGxhZGRyKGNoYXIgKmFk
+ZHJlc3MpOwogICAgICAgICAgICAgICAgICB2b2lkIHRhcGVtdV9nZXRfbGxh
+ZGRyKGNoYXIgKmFkZHJlc3MpOyIKICAgICAgICAgIG5ld19odW5rID0gIkBA
+IC0yNyAzICsyNyA0IEBAIHZvaWQgdGFwZW11X2luaXRfbXVsdGljYXN0KCk7
+CiAgICAgICAgICAgICAgICAgdW5zaWduZWQgY2hhciB0YXBlbXVfaGFzX2Rh
+dGEoKTsKICAgICAgICAgICAgICAgICB2b2lkIHRhcGVtdV9nZW5lcmF0ZV9t
+YWNfYWRkcigpOwogICAgICAgICAgICAgICAgICt2b2lkIHRhcGVtdV9zZXRf
+aXBfcmVtb3RlKGNoYXIgKmFkZHJlc3MpOwogICAgICAgICAgICAgICAgIHZv
+aWQgdGFwZW11X3NldF9sbGFkZHIoY2hhciAqYWRkcmVzcyk7IgogICAgICAg
+ICAgICAgICAgICBpZiBvbGRfaHVuayBpbiBjb250ZW50OgogICAgICAgICAg
+ICAgICAgICAgICAgY29udGVudCA9IGNvbnRlbnQucmVwbGFjZShvbGRfaHVu
+aywgbmV3X2h1bmspCiAgICAgICAgICAgICAgICAgIyBSZW1vdmUgY29zbWV0
+aWMgaHVuayAyIChibGFuayBsaW5lIHJlbW92YWwgYmVmb3JlIHRhcGVtdV9k
+aGNwX2FkZF9yb3V0ZSkKICAgICAgICAgICAgICAgICAgaHVuazJfc3RhcnQg
+PSBjb250ZW50LmZpbmQoJ0BAIC0zOTcsNyArMzk3LDYgQEAnKQogICAgICAg
+ICAgICAgICAgICBodW5rMl9lbmQgPSBjb250ZW50LmZpbmQoJ0BAIC00MTYs
+NyArNDE1LDYgQEAnKQogICAgICAgICAgICAgICAgICBpZiBodW5rMl9zdGFy
+dCAhPSAtMSBhbmQgaHVuazJfZW5kICE9IC0xOgogICAgICAgICAgICAgICAg
+ICAgICAgY29udGVudCA9IGNvbnRlbnRbOmh1bmsyX3N0YXJ0XSArIGNvbnRl
+bnRbaHVuazJfZW5kOl0KICAgICAgICAgICAgICAgICAjIFJlbW92ZSBjb3Nt
+ZXRpYyBodW5rIDMgKGJsYW5rIGxpbmUgcmVtb3ZhbCBhZnRlciBzeXN0ZW0o
+Y21kKSkKICAgICAgICAgICAgICAgICAgaHVuazNfc3RhcnQgPSBjb250ZW50
+LmZpbmQoJ0BAIC00MTYsNyArNDE1LDYgQEAnKQogICAgICAgICAgICAgICAg
+ICBuZXh0X2RpZmYgPSBjb250ZW50LmZpbmQoJ2RpZmYgLS1naXQgYS9vcGVu
+dnBuL3RhcGVtdV9kaGNwLmgnLCBodW5rM19zdGFydCkKICAgICAgICAgICAg
+ICAgICAgaWYgaHVuazNfc3RhcnQgIT0gLTEgYW5kIG5leHRfZGlmZiAhPSAt
+MToKICAgICAgICAgICAgICAgICAgICAgIGNvbnRlbnQgPSBjb250ZW50Wzpo
+dW5rM19zdGFydF0gKyBjb250ZW50W25leHRfZGlmZjpdCiAgICAgICAgICAg
+ICAgICAgICMgQWRkIHRyYWlsaW5nIG5ld2xpbmUKICAgICAgICAgICAgICAg
+ICAgaWYgbm90IGNvbnRlbnQuZW5kc3dpdGgoJ1xuJyk6CiAgICAgICAgICAg
+ICAgICAgICAgICBjb250ZW50ICs9ICdcbicKICAgICAgICAgICAgICAgICAg
+d2l0aCBvcGVuKCcvdG1wL2d1aXptby5wYXRjaCcsICd3JykgYXMgZjoKICAg
+ICAgICAgICAgICAgICAgICAgIGYud3JpdGUoY29udGVudCkKICAgICAgICAg
+ICAgICAgICAgcHJpbnQoIlBhdGNoIGZpeGVkIikKICAgICAgICAgICAgICAg
+ICAgUFlFT0YKICAgICAgICAgICMgQXBwbHkgR3Vpem1PVlBOIHBhdGNoCiAg
+ICAgICAgICBwYXRjaCAtcDEgLU4gLXIgLSA8IC90bXAvZ3Vpem1vLnBhdGNo
+IHx8IHRydWUKCiAgICAgIC0gbmFtZTogQnVpbGQKICAgICAgICBlbnY6CiAg
+ICAgICAgICBBUkNIOiAke3sgaW5wdXRzLmFyY2hzIH19CiAgICAgICAgcnVu
+OiB8CiAgICAgICAgICBzZXQgLWV1byBwaXBlZmFpbAogICAgICAgICAgZXhw
+b3J0IFRIRU9TPSIkSE9NRS90aGVvcyIKICAgICAgICAgIGV4cG9ydCBQQVRI
+PSIkVEhFT1MvYmluOiRUSEVPUy90b29sY2hhaW4vbGludXgvaXBob25lL2Jp
+bi4kUEFUSCIKICAgICAgICAgIG1ha2UgY2xlYW4gfHwgdHJ1ZQogICAgICAg
+ICAgc2V0IC1vIHBpcGVmYWlsCiAgICAgICAgICBtYWtlIDI+JjEgfCB0YWls
+IC04MAo=
