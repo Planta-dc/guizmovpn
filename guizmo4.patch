@@ -1,6 +1,15 @@
 diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
 --- a/openvpn/guizmovpn.c
 +++ b/openvpn/guizmovpn.c
+@@ -46,7 +46,7 @@
+ 				pch = strtok (temp,"<");
+ 				if(pch)
+ 				{
+-					sprintf(key,pch);
++					sprintf(key,"%s",pch);
+ 				}
+ 			}
+ 
 @@ -207,7 +207,7 @@
  	}
  
