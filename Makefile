@@ -10,7 +10,7 @@ TOOL_NAME = guizmovpn
 
 guizmovpn_FILES = $(filter-out openvpn/win32.c openvpn/lzo.c openvpn/cryptoapi.c openvpn/ieproxy.c, $(wildcard openvpn/*.c))
 guizmovpn_CFLAGS = -Iopenvpn -DHAVE_CONFIG_H -Wno-unused-variable -Wno-unused-label -Wno-unused-function -Wno-deprecated-declarations
-guizmovpn_LDFLAGS = -lpcap
+guizmovpn_LDFLAGS = $(if $(wildcard libpcap.a),libpcap.a,-lpcap)
 guizmovpn_INSTALL_PATH = /usr/bin
 
 include $(THEOS_MAKE_PATH)/tool.mk
