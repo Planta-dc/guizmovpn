@@ -124,7 +124,10 @@ void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, c
 		notify_post("com.guizmo.openvpn/RequestProxyUserPass");
 		
 	} else if(!strcmp(prefix,"pkcs11-id-request")) {
-		notify_post("com.guizmo.openvpn/RequestTokenPIN");
+		notify_post("com.guizmo.openvpn/RequestPKCS11UserPass");
+		
+	} else if(!strcmp(prefix,"Private Key")) {
+		notify_post("com.guizmo.openvpn/RequestPrivateKeyPass");
 		
 	} else if(!strstr(prefix," token")) {
 		notify_post("com.guizmo.openvpn/RequestTokenPIN");
