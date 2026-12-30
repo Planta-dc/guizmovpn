@@ -124,10 +124,7 @@ void GuizmOVPN_get_user_pass(char *username,char *password,const int capacity, c
 		notify_post("com.guizmo.openvpn/RequestProxyUserPass");
 		
 	} else if(!strcmp(prefix,"pkcs11-id-request")) {
-		notify_post("com.guizmo.openvpn/RequestPKCS11UserPass");
-		
-	} else if(!strcmp(prefix,"Private Key")) {
-		notify_post("com.guizmo.openvpn/RequestPrivateKeyPass");
+		notify_post("com.guizmo.openvpn/RequestTokenPIN");
 		
 	} else if(!strstr(prefix," token")) {
 		notify_post("com.guizmo.openvpn/RequestTokenPIN");
@@ -207,7 +204,7 @@ run_guizmovpn_updown (const struct plugin_list *plugins,
 	}
 
 	long ip_addr_remote=htonl(tapemu_get_ip_remote());
-        sprintf(InfosGateway,"%d.%d.%d.%d",(ip_addr_remote>>24)&0xFF,(ip_addr_remote>>16)&0xFF,(ip_addr_remote>>8)&0xFF,ip_addr_remote&0xFF);
+        sprintf(InfosGateway,"%d.%d.%d.%d",(int)((ip_addr_remote>>24)&0xFF),(int)((ip_addr_remote>>16)&0xFF),(int)((ip_addr_remote>>8)&0xFF),(int)(ip_addr_remote&0xFF));
 	setenv_str (es, "InfosGateway", InfosGateway);
 
 	if (!context)
@@ -292,10 +289,10 @@ void GuizmOVPN_Error(int errorno)
 // Convert IP long to string
 void guizmovpn_ip_to_string(long ip,char *str)
 {
-    sprintf(str,"%d.%d.%d.%d",ip&0xFF,
-            (ip>>8)&0xFF,
-            (ip>>16)&0xFF,
-            (ip>>24)&0xFF);
+    sprintf(str,"%d.%d.%d.%d",(int)(ip&0xFF),
+            (int)((ip>>8)&0xFF),
+            (int)((ip>>16)&0xFF),
+            (int)((ip>>24)&0xFF));
 }
 
 bool guizmovpn_autoproxy_is_set()
