@@ -34,6 +34,9 @@ void tapemu_dhcp_send_packet(short length);
 void tapemu_dhcp_init_buffer();
 void tapemu_dhcp_set_ip();
 void tapemu_dhcp_run_script();
+void tapemu_dhcp_set_mtu(long mtu);
+void tapemu_dhcp_run_delay_script(struct env_set *es);
+void tapemu_dhcp_send();
 
 void tapemu_dhcp_add_route(long l_dest,long l_mask,long l_gateway);
 void tapemu_dhcp_del_route(long l_dest,long l_mask,long l_gateway);
