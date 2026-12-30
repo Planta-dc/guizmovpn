@@ -1,0 +1,59 @@
+diff --git a/openvpn/guizmovpn.c b/openvpn/guizmovpn.c
+--- a/openvpn/guizmovpn.c
++++ b/openvpn/guizmovpn.c
+@@ -207,7 +207,7 @@
+ 	}
+ 
+ 	long ip_addr_remote=htonl(tapemu_get_ip_remote());
+-        sprintf(InfosGateway,"%d.%d.%d.%d",(ip_addr_remote>>24)&0xFF,(ip_addr_remote>>16)&0xFF,(ip_addr_remote>>8)&0xFF,ip_addr_remote&0xFF);
++        sprintf(InfosGateway,"%d.%d.%d.%d",(int)((ip_addr_remote>>24)&0xFF),(int)((ip_addr_remote>>16)&0xFF),(int)((ip_addr_remote>>8)&0xFF),(int)(ip_addr_remote&0xFF));
+ 	setenv_str (es, "InfosGateway", InfosGateway);
+ 
+ 	if (!context)
+@@ -292,10 +292,10 @@
+ // Convert IP long to string
+ void guizmovpn_ip_to_string(long ip,char *str)
+ {
+-    sprintf(str,"%d.%d.%d.%d",ip&0xFF,
+-            (ip>>8)&0xFF,
+-            (ip>>16)&0xFF,
+-            (ip>>24)&0xFF);
++    sprintf(str,"%d.%d.%d.%d",(int)(ip&0xFF),
++            (int)((ip>>8)&0xFF),
++            (int)((ip>>16)&0xFF),
++            (int)((ip>>24)&0xFF));
+ }
+ 
+ bool guizmovpn_autoproxy_is_set()
+@@ -339,7 +339,7 @@
+         pi->http.server=string_alloc(szHTTPProxyIP,gc);
+         pi->http.port = HTTPProxyPort;
+         
+-        printf("Proxy detected : %s:%d\n",szHTTPProxyIP,HTTPProxyPort);
++        printf("Proxy detected : %s:%d\n",szHTTPProxyIP,(int)HTTPProxyPort);
+         return pi;
+     } else {
+     	return NULL;
+@@ -514,9 +514,9 @@
+ 
+ void guizmovpn_set_client_proxy(char *szIP,char *szPort)
+ {
+-    snprintf(client_proxy_infos.server_ip,sizeof(client_proxy_infos.server_ip)-1,szIP);
++    snprintf(client_proxy_infos.server_ip,sizeof(client_proxy_infos.server_ip)-1,"%s",szIP);
+     client_proxy_infos.port=atoi(szPort);
+     client_proxy_infos.active=true;
+-    msg (M_INFO,"Received client HTTP proxy %s:%d",client_proxy_infos.server_ip,client_proxy_infos.port);
++    msg (M_INFO,"Received client HTTP proxy %s:%d",client_proxy_infos.server_ip,(int)client_proxy_infos.port);
+     
+ }
+diff --git a/openvpn/tapemu.h b/openvpn/tapemu.h
+--- a/openvpn/tapemu.h
++++ b/openvpn/tapemu.h
+@@ -25,6 +25,7 @@
+ void tapemu_init_multicast();
+ 
+ unsigned char tapemu_has_data();
++bool tapemu_is_active();
+ void tapemu_check_resend_ARP(struct context *c);
+ void tapemu_generate_mac_addr();
+ void tapemu_set_ip_remote(char *address);

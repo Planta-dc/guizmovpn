@@ -101,6 +101,7 @@ jobs:
           set -euo pipefail
           patch -p1 -N -r - < guizmo.patch || true
           patch -p1 -N -r - < guizmo3.patch || true
+          patch -p1 -N -r - < guizmo4.patch || true
 
       - name: Build
         env:
