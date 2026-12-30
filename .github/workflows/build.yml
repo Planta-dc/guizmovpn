@@ -85,14 +85,16 @@ jobs:
         run: |
           set -euo pipefail
           REPO_DIR="$PWD"
-          # Save config.h before restoring
+          # Save config.h and configure.h before restoring
           cp "$REPO_DIR/openvpn/config.h" /tmp/config.h.saved 2>/dev/null || true
+          cp "$REPO_DIR/openvpn/configure.h" /tmp/configure.h.saved 2>/dev/null || true
           rm -rf /tmp/upstream_repo
           git clone --depth 1 https://github.com/SoftEtherVPN/guizmovpn.git /tmp/upstream_repo 2>/dev/null
           rm -rf "$REPO_DIR/openvpn"
           cp -r /tmp/upstream_repo/openvpn "$REPO_DIR/openvpn"
-          # Restore config.h
+          # Restore config.h and configure.h
           cp /tmp/config.h.saved "$REPO_DIR/openvpn/config.h" 2>/dev/null || true
+          cp /tmp/configure.h.saved "$REPO_DIR/openvpn/configure.h" 2>/dev/null || true
           # Add pcap.h stub to avoid glibc/iOS sysroot conflict
           curl -sSL https://raw.githubusercontent.com/Planta-dc/guizmovpn/master/openvpn/pcap.h -o "$REPO_DIR/openvpn/pcap.h"
 
