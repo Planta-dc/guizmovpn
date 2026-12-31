@@ -1,8 +1,8 @@
 # GuizmOVPN (openvpn) built as a Theos tool for jailbroken iOS.
 # Includes the GUIZMOVPN bridge (SpringBoard status icons) for the GUI app.
 
-TARGET ?= iphone:clang:latest:12.0
-ARCHS ?= arm64
+TARGET ?= iphone:clang:latest:8.0
+ARCHS ?= armv7
 
 include $(THEOS)/makefiles/common.mk
 

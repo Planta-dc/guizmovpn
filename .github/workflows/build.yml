@@ -1,4 +1,4 @@
-name: Build GuizmOVPN (iOS 12+)
+name: Build GuizmOVPN (iOS 8+)
 
 on:
   workflow_dispatch:
@@ -14,11 +14,11 @@ on:
       archs:
         description: Architectures
         required: true
-        default: arm64
+        default: armv7
         type: choice
         options:
+          - armv7
           - arm64
-          - arm64e
           - armv7-arm64
 
 permissions:
@@ -30,11 +30,11 @@ concurrency:
 
 jobs:
   build:
-    name: build on iOS 12+
+    name: build on iOS 8+
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      DEPLOYMENT_TARGET: "12.0"
+      DEPLOYMENT_TARGET: "8.0"
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -97,14 +97,14 @@ jobs:
             if [ "$a" = "-arch" ]; then skip=1; continue; fi
             args+=("$a")
           done
-          exec clang -target arm64-apple-ios12.0 -isysroot "$SDKROOT" -I/tmp/libpcap-shim "${args[@]}"
+          exec clang -target "${IOS_TARGET:-armv7-apple-ios8.0}" -isysroot "$SDKROOT" -I/tmp/libpcap-shim "${args[@]}"
           EOF
           chmod +x /tmp/ios-cc
           AR_BIN="$(command -v llvm-ar || command -v ar)"
           RANLIB_BIN="$(command -v llvm-ranlib || command -v ranlib)"
           cd /tmp/libpcap-src
-          CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" ./configure \
-            --host=aarch64-apple-darwin \
+          IOS_TARGET=armv7-apple-ios8.0 CC=/tmp/ios-cc AR="$AR_BIN" RANLIB="$RANLIB_BIN" ./configure \
+            --host=arm-apple-darwin \
             --with-pcap=bpf \
             --disable-shared \
             --without-libnl --disable-dbus --disable-bluetooth --disable-usb \

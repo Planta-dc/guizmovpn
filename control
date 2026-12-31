@@ -3,7 +3,7 @@ Name: GuizmOVPN
 Version: 1.0.0
 Architecture: iphoneos-arm
 Description: OpenVPN client with tunemu for jailbroken iOS.
-Depends: firmware (>= 12.0)
+Depends: firmware (>= 8.0)
 Section: Networking
 Priority: optional
 Author: Planta-dc
