@@ -97,7 +97,7 @@ jobs:
             if [ "$a" = "-arch" ]; then skip=1; continue; fi
             args+=("$a")
           done
-          exec clang -target "${IOS_TARGET:-armv7-apple-ios8.0}" -isysroot "$SDKROOT" -I/tmp/libpcap-shim "${args[@]}"
+          exec clang -target "${IOS_TARGET:-armv7-apple-ios8.0}" -isysroot "$SDKROOT" -I/tmp/libpcap-shim -Dthread_local= "${args[@]}"
           EOF
           chmod +x /tmp/ios-cc
           AR_BIN="$(command -v llvm-ar || command -v ar)"
